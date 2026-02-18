@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2026 Calendar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 20px; }
+  h1 { text-align: center; font-size: 24px; margin-bottom: 10px; color: #333; }
+  .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-bottom: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+  .legend-swatch { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.15); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 1100px; margin: 0 auto; }
+  .month { background: #fff; border-radius: 8px; padding: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+  .month-name { text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 6px; color: #444; text-transform: uppercase; letter-spacing: 1px; }
+  .day-headers { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .day-header { font-size: 9px; font-weight: bold; color: #999; padding: 2px 0; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .day { font-size: 11px; padding: 3px 2px; border-radius: 3px; cursor: default; line-height: 1.4; }
+  .day.empty { background: transparent; }
+  .day.sun, .day.sat { color: #aaa; }
+  .c0 { background: #FFE4F0; color: #7a0040; }
+  .c1 { background: #FFD6D6; color: #7a0000; }
+  .c2 { background: #FFE8C2; color: #7a4000; }
+  .c3 { background: #FFFACD; color: #6b5900; }
+  .c4 { background: #D4EDDA; color: #155724; }
+  .c5 { background: #D1ECF1; color: #0c5460; }
+  .c6 { background: #D6D8FF; color: #2c2c8a; }
+  .c7 { background: #F5D6FF; color: #6a007a; }
+  #btn-area { text-align: center; margin-bottom: 14px; }
+  #dlbtn { padding: 8px 20px; font-size: 13px; border-radius: 6px; border: 1px solid #999; background: #fff; cursor: pointer; }
+  #dlbtn:hover { background: #eee; }
+  #status { font-size: 12px; color: #666; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>2026</h1>
+<div class="legend">
+  <div class="legend-item"><div class="legend-swatch c0"></div> Cycle 6: Jan 11 – Feb 28</div>
+  <div class="legend-item"><div class="legend-swatch c1"></div> Cycle 7: Mar 1 – Apr 18</div>
+  <div class="legend-item"><div class="legend-swatch c2"></div> Cycle 8: Apr 19 – Jun 6</div>
+  <div class="legend-item"><div class="legend-swatch c3"></div> Cycle 9: Jun 7 – Jul 25</div>
+  <div class="legend-item"><div class="legend-swatch c4"></div> Cycle 10: Jul 26 – Sep 12</div>
+  <div class="legend-item"><div class="legend-swatch c5"></div> Cycle 11: Sep 13 – Oct 31</div>
+  <div class="legend-item"><div class="legend-swatch c6"></div> Cycle 12: Nov 1 – Dec 19</div>
+  <div class="legend-item"><div class="legend-swatch c7"></div> Cycle 13: Dec 20 – Dec 31</div>
+</div>
+<div id="btn-area">
+  <button id="dlbtn" onclick="generatePDF()">⬇ Download as PDF</button>
+  <div id="status"></div>
+</div>
+<div id="calendar-wrap">
+  <div class="grid" id="cal"></div>
+</div>
+
+<script>
+const { jsPDF } = window.jspdf;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+const cycle6Start = new Date(2026, 0, 11);
+const cycleStart = new Date(2026, 2, 1);
+
+function getCycleClass(date) {
+  if (date < cycle6Start) return '';
+  if (date < cycleStart) return 'c0';
+  const diff = Math.floor((date - cycleStart) / 86400000);
+  const cycle = Math.floor(Math.floor(diff / 7) / 7);
+  return 'c' + (Math.min(cycle, 6) + 1);
+}
+
+const cal = document.getElementById('cal');
+
+for (let m = 0; m < 12; m++) {
+  const firstDay = new Date(2026, m, 1).getDay();
+  const daysInMonth = new Date(2026, m+1, 0).getDate();
+  let html = `<div class="month"><div class="month-name">${MONTHS[m]}</div>`;
+  html += `<div class="day-headers">${DOW.map(d=>`<div class="day-header">${d}</div>`).join('')}</div>`;
+  html += `<div class="days">`;
+  for (let i = 0; i < firstDay; i++) html += `<div class="day empty"></div>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(2026, m, d);
+    const dow = date.getDay();
+    const cc = getCycleClass(date);
+    let cls = 'day';
+    if (dow === 0) cls += ' sun';
+    if (dow === 6) cls += ' sat';
+    if (cc) cls += ' ' + cc;
+    html += `<div class="${cls}">${d}</div>`;
+  }
+  html += `</div></div>`;
+  cal.innerHTML += html;
+}
+
+async function generatePDF() {
+  const btn = document.getElementById('dlbtn');
+  const status = document.getElementById('status');
+  btn.disabled = true;
+  status.textContent = 'Generating PDF, please wait...';
+  try {
+    const wrap = document.getElementById('calendar-wrap');
+    const canvas = await html2canvas(wrap, { scale: 2, backgroundColor: '#f5f5f5', useCORS: true });
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+    const pageW = pdf.internal.pageSize.getWidth();
+    const pageH = pdf.internal.pageSize.getHeight();
+    const imgW = canvas.width;
+    const imgH = canvas.height;
+    const ratio = Math.min(pageW / imgW, pageH / imgH);
+    const w = imgW * ratio;
+    const h = imgH * ratio;
+    const x = (pageW - w) / 2;
+    const y = (pageH - h) / 2;
+    pdf.addImage(imgData, 'PNG', x, y, w, h);
+    pdf.save('2026-calendar.pdf');
+    status.textContent = 'PDF downloaded!';
+  } catch(e) {
+    status.textContent = 'Error: ' + e.message;
+  }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
